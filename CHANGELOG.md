@@ -59,6 +59,12 @@ Interaction and emacs mode
     Emacs then asks for the number of the suggestion to insert
     (`0` for none).
 
+* New goal explorer (`Cmd_goal_explorer`, `C-c C-x C-t` in Emacs; see
+  [the documentation](https://agda.readthedocs.io/en/latest/tools/goal-explorer.html)):
+  the goal and its context as a tree in which one unfolds names by
+  clicking on them or by typing them: a record shows its fields, a data
+  type its constructors, a definition its unfolding by one step.
+
 Backends
 --------
 

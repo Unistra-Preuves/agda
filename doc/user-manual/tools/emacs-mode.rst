@@ -289,6 +289,11 @@ will either use the text inside the goal or ask the user for input.
      libraries that apply to the goal, with their remaining subgoals, then
      asks for the number of the one to insert (``0`` for none).
 
+:kbd:`C-c C-x C-t`
+     :ref:`goal-explorer`: show the goal and its context as a tree in
+     which one unfolds names by clicking on them (records show their
+     fields, data types their constructors, definitions their unfolding).
+
 :kbd:`C-c C-h`
      Compute type of **h**\ elper function and add type
      signature to kill ring (clipboard).

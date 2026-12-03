@@ -57,6 +57,7 @@ import Agda.Syntax.Common.Pretty
          ( Pretty(..), prettyShow )
 import Agda.Utils.Time
          ( CPUTime(..) )
+import Agda.Utils.DocTree (treeToTextNoAnn)
 
 import Agda.VersionCommit
 
@@ -487,6 +488,18 @@ instance EncodeTCM Response where
     [ "interactionPoint" @= ii
     , "choices"          @= choices
     ]
+  encodeTCM (Resp_GoalExplorer ii path items) = kind "GoalExplorer"
+    [ "interactionPoint" @= ii
+    , "path"             @= path
+    , "nodes"            @= map item items
+    ]
+    where
+      item (ExplorerItem l b sp nm) = object
+        [ "label" .= treeToTextNoAnn l
+        , "body"  .= fmap treeToTextNoAnn b
+        , "spans" .= [ object [ "from" .= f, "to" .= t, "occurrence" .= o ] | (f, t, o) <- sp ]
+        , "names" .= [ object [ "occurrence" .= o, "name" .= n ] | (o, n) <- nm ]
+        ]
   encodeTCM (Resp_Mimer ii str) = kind "Mimer"
     [ "interactionPoint" @= ii
     , "solution"         @= str

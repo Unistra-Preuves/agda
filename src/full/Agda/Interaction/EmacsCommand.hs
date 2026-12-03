@@ -8,6 +8,7 @@ module Agda.Interaction.EmacsCommand
   , clearRunningInfo
   , displayRunningInfo
   , displayVerboseInfo
+  , processAnnotations
   ) where
 
 import Prelude hiding (null)

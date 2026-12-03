@@ -102,6 +102,7 @@ extra-source-files:
     -- Keep in sync with the list in Agda.Setup.DataFiles and below.
     src/data/emacs-mode/agda-input.el
     src/data/emacs-mode/agda2-abbrevs.el
+    src/data/emacs-mode/agda2-goal-explorer.el
     src/data/emacs-mode/agda2-highlight.el
     src/data/emacs-mode/agda2-mode-pkg.el
     src/data/emacs-mode/agda2-mode.el
@@ -165,6 +166,7 @@ data-dir: src/data
 data-files:
     emacs-mode/agda-input.el
     emacs-mode/agda2-abbrevs.el
+    emacs-mode/agda2-goal-explorer.el
     emacs-mode/agda2-highlight.el
     emacs-mode/agda2-mode-pkg.el
     emacs-mode/agda2-mode.el
@@ -664,6 +666,7 @@ library
       Agda.Interaction.Response.Base
       Agda.Interaction.SearchAbout
       Agda.Interaction.LibrarySearch
+      Agda.Interaction.GoalExplorer
       Agda.Main
       Agda.Mimer.Mimer
       Agda.Mimer.Monad

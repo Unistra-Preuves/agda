@@ -21,6 +21,7 @@ import Control.Monad.State    ( evalStateT )
 import Control.Monad.Trans    ( lift )
 
 import Data.List qualified as List
+import Data.Text qualified as Text
 
 import Agda.Syntax.Common
 import Agda.Syntax.Common.Pretty as P
@@ -39,7 +40,7 @@ import Agda.Interaction.Base
 import Agda.Interaction.BasicOps as B
 import Agda.Interaction.Response as R
 import Agda.Interaction.Emacs.Lisp
-import Agda.Interaction.EmacsCommand ( displayInfo, clearRunningInfo, displayRunningInfo, displayVerboseInfo)
+import Agda.Interaction.EmacsCommand ( displayInfo, clearRunningInfo, displayRunningInfo, displayVerboseInfo, processAnnotations )
 import Agda.Interaction.Highlighting.Emacs
 import Agda.Interaction.Highlighting.Precise (TokenBased(..))
 import Agda.Interaction.Command (localStateCommandM)
@@ -153,6 +154,27 @@ lispifyResponse = \case
       [ A "agda2-library-search-choose-action"
       , showNumIId ii
       , Q $ L $ map (A . quote) choices
+      ]
+
+  Resp_GoalExplorer ii path items -> do
+    m2s <- useSession lensModuleToSource
+    let text t   = processAnnotations t (Just m2s)
+        str      = A . quote . Text.unpack
+        ints     = L . map (A . show)
+        item (ExplorerItem l b sp nm) =
+          let (lt, la) = text l
+              body = case b of
+                Nothing -> [A "nil", A "nil"]
+                Just t  -> let (bt, ba) = text t in [str bt, L ba]
+          in L $ [str lt, L la] ++ body ++
+               [ L [ ints [f, t, o] | (f, t, o) <- sp ]
+               , L [ Cons (A $ show o) (A $ quote n) | (o, n) <- nm ]
+               ]
+    return $ L
+      [ A "agda2-goal-explorer-action"
+      , showNumIId ii
+      , Q $ ints path
+      , Q $ L $ map item items
       ]
 
   Resp_Mimer ii msol ->

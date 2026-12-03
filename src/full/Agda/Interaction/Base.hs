@@ -205,6 +205,11 @@ data Interaction' range
     --   conclusion unifies with the goal, with their remaining subgoals.
   | Cmd_apply_search Rewrite InteractionId range String
 
+    -- | Goal explorer: the roots (path @[]@), or the children of an
+    --   occurrence of a node (path of the node, then the occurrence).
+    --   See "Agda.Interaction.GoalExplorer".
+  | Cmd_goal_explorer Rewrite InteractionId range [Int]
+
     -- | Parse the given expression (as if it were defined at the
     -- top-level of the current module) and infer its type.
   | Cmd_infer_toplevel Rewrite -- Normalise the type?

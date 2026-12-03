@@ -14,6 +14,7 @@ module Agda.Interaction.Response.Base
   , ResponseContextEntry(..)
   , Status (..)
   , GiveResult (..)
+  , ExplorerItem (..)
   ) where
 
 import Control.Monad.Trans ( MonadIO(liftIO) )
@@ -66,6 +67,9 @@ data Response_boot tcErr tcWarning warningsAndNonFatalErrors
       -- ^ Solution for one or more meta-variables.
     | Resp_Mimer InteractionId (Maybe String)
     | Resp_LibrarySearchChoices InteractionId [String]
+    | Resp_GoalExplorer InteractionId [Int] [ExplorerItem]
+      -- ^ Nodes of the goal explorer: the roots (empty path), or the
+      --   children of the occurrence that ends the path.
       -- ^ The suggestions of @apply?@ for the goal, in the order in which
       --   they were displayed, so that the user can pick one to insert.
     | Resp_DisplayInfo (DisplayInfo_boot tcErr tcWarning warningsAndNonFatalErrors)
@@ -186,3 +190,16 @@ data GiveResult
     = Give_String String
     | Give_Paren
     | Give_NoParen
+
+-- | A node of the goal explorer, see "Agda.Interaction.GoalExplorer".
+data ExplorerItem = ExplorerItem
+  { explorerLabel :: DocTree
+      -- ^ E.g. the name of a field.
+  , explorerBody  :: Maybe DocTree
+      -- ^ E.g. the type of the field ('Nothing' for a note).
+  , explorerSpans :: [(Int, Int, Int)]
+      -- ^ Names of the body that can be unfolded: @(from, to, occurrence)@,
+      --   positions counted from 0 in the rendered body.
+  , explorerNames :: [(Int, String)]
+      -- ^ The name of each occurrence that has a span.
+  }

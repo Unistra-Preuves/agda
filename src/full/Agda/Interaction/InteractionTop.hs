@@ -64,6 +64,7 @@ import Agda.Interaction.Options.ProfileOptions qualified as Profile
 import Agda.Interaction.MakeCase
 import Agda.Interaction.SearchAbout
 import Agda.Interaction.LibrarySearch
+import Agda.Interaction.GoalExplorer
 import Agda.Interaction.Response hiding (Function, ExtendedLambda)
 import qualified Agda.Interaction.Response as R
 import qualified Agda.Interaction.BasicOps as B
@@ -470,6 +471,7 @@ updateInteractionPointsAfter Cmd_autoOne{}                       = True
 updateInteractionPointsAfter Cmd_autoAll{}                       = True
 updateInteractionPointsAfter Cmd_exact_search{}                  = True
 updateInteractionPointsAfter Cmd_apply_search{}                  = False
+updateInteractionPointsAfter Cmd_goal_explorer{}                 = False
 updateInteractionPointsAfter Cmd_context{}                       = False
 updateInteractionPointsAfter Cmd_helper_function{}               = False
 updateInteractionPointsAfter Cmd_infer{}                         = False
@@ -781,6 +783,10 @@ interpret (Cmd_apply_search norm ii rng str) = do
     notes s = concat
       [ "   -- closes the goal" | null (sugSubgoals s) ] ++
       concat [ "   -- not in scope" | not (sugInScope s) ]
+
+interpret (Cmd_goal_explorer norm ii _ path) = do
+  items <- lift $ goalExplorer norm ii path
+  putResponse $ Resp_GoalExplorer ii path items
 
 interpret (Cmd_context norm ii _ _) = do
   display_info . Info_Context ii =<< liftLocalState (B.getResponseContext norm ii)

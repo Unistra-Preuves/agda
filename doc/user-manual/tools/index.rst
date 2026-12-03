@@ -17,6 +17,7 @@ Tools
    literate-programming
    generating-html
    generating-latex
+   goal-explorer
    interface-files
    library-search
    package-system
