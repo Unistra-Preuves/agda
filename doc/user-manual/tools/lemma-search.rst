@@ -16,7 +16,9 @@ Usage
 
 In Emacs, :kbd:`C-c C-x C-f` (``Cmd_lemma_search``) opens the buffer
 ``*Agda lemma search*``, by default in a frame of its own (a separate
-window of the desktop).  Its first line is the query, typed with the Agda
+window of the desktop; when Emacs runs in a terminal, a new terminal
+window with an ``emacsclient`` connected to the same Emacs, as for the
+:ref:`goal-explorer`).  Its first line is the query, typed with the Agda
 input method (``\le`` for ``≤``, ``\bN`` for ``ℕ``, ``\==`` for ``≡``,
 …); the best matches are listed below it, with their types and modules,
 and updated as the query is typed.  With an active region, its text is

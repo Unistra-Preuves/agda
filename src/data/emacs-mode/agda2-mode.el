@@ -1168,10 +1168,15 @@ Helper factored out from agda2-info-action."
       (let ((agda-window
               (and agda2-file-buffer
                    (car-safe
-                     ;; All windows, including minibuffers, on any
-                     ;; frame on the current terminal, displaying the
-                     ;; present Agda file buffer.
-                     (get-buffer-window-list agda2-file-buffer t 0)))))
+                     (or
+                      ;; All windows, including minibuffers, on any
+                      ;; frame on the current terminal, displaying the
+                      ;; present Agda file buffer.
+                      (get-buffer-window-list agda2-file-buffer t 0)
+                      ;; Otherwise, on any frame: the current one may
+                      ;; be the goal explorer or the lemma search, in
+                      ;; a terminal of their own.
+                      (get-buffer-window-list agda2-file-buffer t t))))))
         (save-selected-window
           ;; Select a window displaying the Agda file buffer (if such
           ;; a window exists). With certain configurations of

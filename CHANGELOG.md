@@ -64,7 +64,9 @@ Interaction and emacs mode
   the goal and its context as a tree in which one unfolds names by
   clicking on them or by typing them: a record shows its fields, a data
   type its constructors, a definition its unfolding by one step.
-  It is shown in a frame of its own (`agda2-goal-explorer-display`).
+  It is shown in a frame of its own (`agda2-goal-explorer-display`):
+  when Emacs runs in a terminal, a new terminal window with an
+  `emacsclient` (`agda2-terminal-command`).
 
 * New lemma search (`Cmd_lemma_search`, `C-c C-x C-f` in Emacs; see
   [the documentation](https://agda.readthedocs.io/en/latest/tools/lemma-search.html)):

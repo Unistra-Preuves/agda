@@ -62,39 +62,173 @@
   "Face added to the names that can be unfolded.")
 
 (defcustom agda2-goal-explorer-display 'frame
-  "Where to show the goal explorer: in a frame of its own, or a window."
+  "Where to show the goal explorer: in a frame of its own, or a window.
+When Emacs runs in a terminal, a frame of its own is a new terminal
+window, see `agda2-terminal-command'."
   :type '(choice (const :tag "Separate frame" frame)
                  (const :tag "Window of the current frame" window)))
 
 (defconst agda2-goal-explorer-buffer-name "*Agda goal explorer*")
 (defconst agda2-goal-explorer-frame-name "Agda goal explorer")
 
+(defcustom agda2-terminal-command nil
+  "Command that opens a terminal window running a program.
+When Emacs runs in a terminal, the goal explorer and the lemma search
+get a window of their own by opening a new terminal window with an
+`emacsclient' connected to this Emacs.  This is a list of strings, in
+which %t stands for the title of the window; the command line of
+`emacsclient' is appended to it.  If nil, the terminal in which Emacs
+runs is used, when it is recognised (see `agda2-known-terminals');
+otherwise the first one of `agda2-known-terminals' that is installed."
+  :type '(choice (const :tag "Guess" nil) (repeat string))
+  :group 'agda2)
+
+(defconst agda2-known-terminals
+  '((kitty     ("kitty" "--title" "%t")
+               ("KITTY_WINDOW_ID") "\\`xterm-kitty\\'")
+    (foot      ("foot" "--title" "%t")
+               () "\\`foot")
+    (alacritty ("alacritty" "--title" "%t" "-e")
+               ("ALACRITTY_WINDOW_ID" "ALACRITTY_SOCKET") "\\`alacritty")
+    (ghostty   ("ghostty" "--title=%t" "-e")
+               ("GHOSTTY_RESOURCES_DIR") "\\`xterm-ghostty\\'")
+    (wezterm   ("wezterm" "start" "--")
+               ("WEZTERM_EXECUTABLE" "WEZTERM_PANE") "\\`wezterm")
+    (konsole   ("konsole" "-p" "tabtitle=%t" "-e")
+               ("KONSOLE_VERSION") nil)
+    (gnome-terminal ("gnome-terminal" "--title" "%t" "--")
+               ("GNOME_TERMINAL_SCREEN" "GNOME_TERMINAL_SERVICE") nil)
+    (xterm     ("xterm" "-T" "%t" "-e")
+               ("XTERM_VERSION") nil))
+  "Terminals that can open a window for the goal explorer or the lemma search.
+Each entry has the form (NAME COMMAND ENVIRONMENT-VARIABLES TERM-REGEXP):
+the terminal in which Emacs runs is recognised by one of the
+ENVIRONMENT-VARIABLES, or by a value of TERM that matches TERM-REGEXP.
+The order is the order of preference when it is not recognised.")
+
+(defun agda2--current-terminal ()
+  "The entry of `agda2-known-terminals' for the terminal of Emacs.
+The environment of the selected frame is looked at first, so that an
+`emacsclient' frame counts as the terminal it runs in, then the one
+of the Emacs process."
+  (cl-flet ((find (lookup)
+              (let ((term (or (funcall lookup "TERM") "")))
+                (cl-find-if
+                 (lambda (entry)
+                   (cl-destructuring-bind (_ cmd vars regexp) entry
+                     (and (executable-find (car cmd))
+                          (or (cl-some lookup vars)
+                              (and regexp (string-match-p regexp term))))))
+                 agda2-known-terminals))))
+    (or (and (frame-parameter nil 'environment)
+             (find (lambda (v) (getenv v (selected-frame)))))
+        (find #'getenv))))
+
+(defun agda2--terminal-command ()
+  "The command that opens a terminal window, see `agda2-terminal-command'."
+  (or agda2-terminal-command
+      (cadr (agda2--current-terminal))
+      (cl-loop for entry in agda2-known-terminals
+               when (executable-find (car (cadr entry))) return (cadr entry))))
+
+(defvar server-process)
+(defvar server-name)
+(defvar server-use-tcp)
+(defvar server-socket-dir)
+(defvar server-auth-dir)
+(declare-function server-start "server")
+
+(defun agda2--server-arguments ()
+  "Arguments of `emacsclient' to reach this Emacs.
+Start a server, with a name of its own, if this Emacs has none."
+  (require 'server)
+  (unless (and (boundp 'server-process) (process-live-p server-process))
+    ;; A name of our own, so as not to take over the server of
+    ;; another Emacs.
+    (setq server-name (format "agda-%d" (emacs-pid)))
+    (server-start))
+  (if server-use-tcp
+      (list "-f" (expand-file-name server-name server-auth-dir))
+    (list "-s" (expand-file-name server-name server-socket-dir))))
+
+(defun agda2--find-frame (frame-name)
+  "The live frame named FRAME-NAME, if any."
+  (cl-find frame-name (frame-list)
+           :key (lambda (f) (frame-parameter f 'name))
+           :test #'equal))
+
+(defun agda2--show-in-frame (frame buffer)
+  "Make BUFFER the only buffer shown in FRAME, and return its window."
+  (let ((w (frame-root-window frame)))
+    (when (window-live-p w)
+      (delete-other-windows w))
+    (setq w (frame-first-window frame))
+    (set-window-dedicated-p w nil)
+    (set-window-buffer w buffer)
+    ;; Keep other buffers out of this frame.
+    (set-window-dedicated-p w t)
+    w))
+
+(defun agda2-setup-terminal-frame (buffer-name frame-name)
+  "Show only BUFFER-NAME in the selected frame, named FRAME-NAME.
+Called by the `emacsclient' that `agda2-display-buffer' runs in a new
+terminal window."
+  (set-frame-parameter nil 'name frame-name)
+  ;; Other buffers (such as Agda's information buffer) go elsewhere.
+  (set-frame-parameter nil 'unsplittable t)
+  (let ((buffer (get-buffer buffer-name)))
+    (when buffer
+      (select-window (agda2--show-in-frame (selected-frame) buffer))))
+  nil)
+
+(defun agda2--focus-terminal-window (title)
+  "Ask the window manager to focus the window TITLE (Hyprland only)."
+  (when (and (getenv "HYPRLAND_INSTANCE_SIGNATURE") (executable-find "hyprctl"))
+    (call-process "hyprctl" nil 0 nil "dispatch" "focuswindow"
+                  (format "title:^%s$" (regexp-quote title)))))
+
+(defun agda2--terminal-frame (buffer frame-name)
+  "Show BUFFER in a new terminal window, through `emacsclient'.
+The window is titled FRAME-NAME, and so is its frame."
+  (let ((cmd (agda2--terminal-command)))
+    (unless cmd
+      (user-error "No terminal found: set `agda2-terminal-command'"))
+    (apply #'call-process (car cmd) nil 0 nil
+           (append (mapcar (lambda (a) (string-replace "%t" frame-name a)) (cdr cmd))
+                   (list "emacsclient" "-t")
+                   (agda2--server-arguments)
+                   (list "--eval"
+                         (format "(agda2-setup-terminal-frame %S %S)"
+                                 (buffer-name buffer) frame-name))))))
+
 (defun agda2-display-buffer (buffer how frame-name)
-  "Show BUFFER and select its window.
-If HOW is `frame' (and the display is graphical), BUFFER gets a frame
-of its own, named FRAME-NAME, reused from one call to the next;
-otherwise it is shown in a window of the current frame."
-  (let ((win (get-buffer-window buffer t)))
-    (unless win
-      (setq win
-            (if (and (eq how 'frame) (display-graphic-p))
-                (let* ((frame (or (cl-find frame-name (frame-list)
-                                           :key (lambda (f) (frame-parameter f 'name))
-                                           :test #'equal)
-                                  (make-frame `((name . ,frame-name)
-                                                (width . 100) (height . 40)))))
-                       (w (frame-root-window frame)))
-                  (when (window-live-p w)
-                    (delete-other-windows w))
-                  (setq w (frame-first-window frame))
-                  (set-window-dedicated-p w nil)
-                  (set-window-buffer w buffer)
-                  ;; Keep other buffers out of this frame.
-                  (set-window-dedicated-p w t)
-                  w)
-              (display-buffer buffer))))
-    (select-frame-set-input-focus (window-frame win))
-    (select-window win)
+  "Show BUFFER, and select its window if it is in this terminal.
+If HOW is `frame', BUFFER gets a frame of its own, named FRAME-NAME,
+reused from one call to the next: a window of the desktop when Emacs
+is graphical, otherwise a new terminal window (see
+`agda2-terminal-command') with an `emacsclient' connected to this
+Emacs.  Otherwise BUFFER is shown in a window of the current frame.
+Return the window, or nil when a terminal window is being opened."
+  (let* ((frame (and (eq how 'frame) (agda2--find-frame frame-name)))
+         (win (or (get-buffer-window buffer t)
+                  (and frame (agda2--show-in-frame frame buffer)))))
+    (cond
+     ((and (null win) (eq how 'frame) (display-graphic-p))
+      (setq win (agda2--show-in-frame
+                 (make-frame `((name . ,frame-name) (width . 100) (height . 40)))
+                 buffer)))
+     ((and (null win) (eq how 'frame) (not noninteractive))
+      (agda2--terminal-frame buffer frame-name))
+     ((null win)
+      (setq win (display-buffer buffer))))
+    (when win
+      (if (and (not (display-graphic-p (window-frame win)))
+               (not (eq (frame-terminal (window-frame win))
+                        (frame-terminal (selected-frame)))))
+          ;; In another terminal: Emacs cannot focus it.
+          (agda2--focus-terminal-window frame-name)
+        (select-frame-set-input-focus (window-frame win))
+        (select-window win)))
     win))
 
 (defvar-local agda2-gx--source nil

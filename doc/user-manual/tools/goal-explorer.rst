@@ -19,7 +19,14 @@ normalised.
 By default the explorer has a frame of its own, that is, a separate
 window of the desktop, reused from one goal to the next; set
 ``agda2-goal-explorer-display`` to ``window`` to show it in a window of
-the current frame instead.
+the current frame instead.  When Emacs runs in a terminal
+(``emacs -nw``), this frame is a new terminal window running an
+``emacsclient`` connected to the same Emacs (a server is started if
+needed).  The terminal is the one in which Emacs runs, when it is
+recognised (kitty, foot, alacritty, Ghostty, WezTerm, Konsole, GNOME
+Terminal, xterm), otherwise the first of them that is installed, or the
+command given by ``agda2-terminal-command``, for instance
+``'("ghostty" "--title=%t" "-e")`` (``%t`` is the title of the window).
 
 Clicking on a name (:kbd:`mouse-1`, or :kbd:`RET` on it) unfolds this
 occurrence of the name under the node:

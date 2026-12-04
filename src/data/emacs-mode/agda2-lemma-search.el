@@ -41,7 +41,9 @@
   :group 'agda2)
 
 (defcustom agda2-lemma-search-display 'frame
-  "Where to show the lemma search: in a frame of its own, or a window."
+  "Where to show the lemma search: in a frame of its own, or a window.
+When Emacs runs in a terminal, a frame of its own is a new terminal
+window, see `agda2-terminal-command'."
   :type '(choice (const :tag "Separate frame" frame)
                  (const :tag "Window of the current frame" window)))
 
@@ -286,7 +288,7 @@ IN-SCOPE NOTES)."
       (select-frame-set-input-focus (window-frame win))
       (select-window win)
       (annotation-goto-and-push (current-buffer) (point) filepos))
-     ((eq agda2-lemma-search-display 'window)
+     ((or (eq agda2-lemma-search-display 'window) (not (display-graphic-p)))
       (annotation-goto filepos t))
      (t
       ;; Do not replace the search in its dedicated frame.
@@ -377,9 +379,11 @@ With an active region, its text is the initial QUERY."
           (goto-char (agda2-ls--query-start))
           (insert (string-trim query)))
         (agda2-ls--search buffer t)))
-    (agda2-display-buffer buffer agda2-lemma-search-display
-                          agda2-lemma-search-frame-name)
-    (goto-char (agda2-ls--query-end))))
+    (with-current-buffer buffer
+      (goto-char (agda2-ls--query-end)))
+    (when (agda2-display-buffer buffer agda2-lemma-search-display
+                                agda2-lemma-search-frame-name)
+      (goto-char (agda2-ls--query-end)))))
 
 (provide 'agda2-lemma-search)
 ;;; agda2-lemma-search.el ends here
