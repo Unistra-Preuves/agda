@@ -61,7 +61,41 @@
   '((t (:underline (:style wave))))
   "Face added to the names that can be unfolded.")
 
+(defcustom agda2-goal-explorer-display 'frame
+  "Where to show the goal explorer: in a frame of its own, or a window."
+  :type '(choice (const :tag "Separate frame" frame)
+                 (const :tag "Window of the current frame" window)))
+
 (defconst agda2-goal-explorer-buffer-name "*Agda goal explorer*")
+(defconst agda2-goal-explorer-frame-name "Agda goal explorer")
+
+(defun agda2-display-buffer (buffer how frame-name)
+  "Show BUFFER and select its window.
+If HOW is `frame' (and the display is graphical), BUFFER gets a frame
+of its own, named FRAME-NAME, reused from one call to the next;
+otherwise it is shown in a window of the current frame."
+  (let ((win (get-buffer-window buffer t)))
+    (unless win
+      (setq win
+            (if (and (eq how 'frame) (display-graphic-p))
+                (let* ((frame (or (cl-find frame-name (frame-list)
+                                           :key (lambda (f) (frame-parameter f 'name))
+                                           :test #'equal)
+                                  (make-frame `((name . ,frame-name)
+                                                (width . 100) (height . 40)))))
+                       (w (frame-root-window frame)))
+                  (when (window-live-p w)
+                    (delete-other-windows w))
+                  (setq w (frame-first-window frame))
+                  (set-window-dedicated-p w nil)
+                  (set-window-buffer w buffer)
+                  ;; Keep other buffers out of this frame.
+                  (set-window-dedicated-p w t)
+                  w)
+              (display-buffer buffer))))
+    (select-frame-set-input-focus (window-frame win))
+    (select-window win)
+    win))
 
 (defvar-local agda2-gx--source nil
   "The Agda buffer whose goal is explored.")
@@ -321,7 +355,8 @@ normalised, and with any other prefix argument head-normalised."
         (erase-buffer)
         (insert (format "Goal ?%d: asking Agda...\n" goal)))
       (agda2-gx--request nil))
-    (select-window (display-buffer buffer))))
+    (agda2-display-buffer buffer agda2-goal-explorer-display
+                          agda2-goal-explorer-frame-name)))
 
 (defun agda2-gx--toggle (node-path occ)
   "Unfold the occurrence OCC of the node of NODE-PATH, or fold it back."

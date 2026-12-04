@@ -500,6 +500,20 @@ instance EncodeTCM Response where
         , "spans" .= [ object [ "from" .= f, "to" .= t, "occurrence" .= o ] | (f, t, o) <- sp ]
         , "names" .= [ object [ "occurrence" .= o, "name" .= n ] | (o, n) <- nm ]
         ]
+  encodeTCM (Resp_LemmaSearch query total asType hits) = kind "LemmaSearch"
+    [ "query" @= query
+    , "total" @= total
+    , "asType" @= asType
+    , "hits"  @= map hit hits
+    ]
+    where
+      hit (LemmaHit n t m sc notes) = object
+        [ "name"    .= treeToTextNoAnn n
+        , "type"    .= treeToTextNoAnn t
+        , "module"  .= m
+        , "inScope" .= sc
+        , "notes"   .= notes
+        ]
   encodeTCM (Resp_Mimer ii str) = kind "Mimer"
     [ "interactionPoint" @= ii
     , "solution"         @= str

@@ -19,6 +19,7 @@ Tools
    generating-latex
    goal-explorer
    interface-files
+   lemma-search
    library-search
    package-system
    performance

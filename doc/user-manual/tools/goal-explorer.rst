@@ -16,6 +16,11 @@ the types of the variables of the context.  The types are simplified;
 with :kbd:`C-u` they are shown as they are, with :kbd:`C-u C-u`
 normalised.
 
+By default the explorer has a frame of its own, that is, a separate
+window of the desktop, reused from one goal to the next; set
+``agda2-goal-explorer-display`` to ``window`` to show it in a window of
+the current frame instead.
+
 Clicking on a name (:kbd:`mouse-1`, or :kbd:`RET` on it) unfolds this
 occurrence of the name under the node:
 

@@ -294,6 +294,11 @@ will either use the text inside the goal or ask the user for input.
      which one unfolds names by clicking on them (records show their
      fields, data types their constructors, definitions their unfolding).
 
+:kbd:`C-c C-x C-f`
+     :ref:`lemma-search`: search the loaded libraries for lemmas by name,
+     words, symbols or shape of their type, approximately, as with a web
+     search engine (also outside goals).
+
 :kbd:`C-c C-h`
      Compute type of **h**\ elper function and add type
      signature to kill ring (clipboard).

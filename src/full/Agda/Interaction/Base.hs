@@ -210,6 +210,11 @@ data Interaction' range
     --   See "Agda.Interaction.GoalExplorer".
   | Cmd_goal_explorer Rewrite InteractionId range [Int]
 
+    -- | Lemma search: rank the definitions of the loaded libraries by how
+    --   well they match the query (approximately), and show at most the
+    --   given number of them.  See "Agda.Interaction.LemmaSearch".
+  | Cmd_lemma_search Rewrite Int String
+
     -- | Parse the given expression (as if it were defined at the
     -- top-level of the current module) and infer its type.
   | Cmd_infer_toplevel Rewrite -- Normalise the type?

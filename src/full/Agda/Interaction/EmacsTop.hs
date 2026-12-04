@@ -177,6 +177,24 @@ lispifyResponse = \case
       , Q $ L $ map item items
       ]
 
+  Resp_LemmaSearch query total asType hits -> do
+    m2s <- useSession lensModuleToSource
+    let text t = processAnnotations t (Just m2s)
+        str    = A . quote . Text.unpack
+        bool b = A (if b then "t" else "nil")
+        hit (LemmaHit n t m sc notes) =
+          let (nt, na) = text n
+              (tt, ta) = text t
+          in L [ str nt, L na, str tt, L ta, A (quote m), bool sc
+               , L (map (A . quote) notes) ]
+    return $ L
+      [ A "agda2-lemma-search-action"
+      , A (quote query)
+      , A (show total)
+      , maybe (A "nil") (A . quote) asType
+      , Q $ L $ map hit hits
+      ]
+
   Resp_Mimer ii msol ->
     return $ lastTag 1 $ L $ case msol of
       Nothing ->

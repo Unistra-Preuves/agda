@@ -15,6 +15,7 @@ module Agda.Interaction.Response.Base
   , Status (..)
   , GiveResult (..)
   , ExplorerItem (..)
+  , LemmaHit (..)
   ) where
 
 import Control.Monad.Trans ( MonadIO(liftIO) )
@@ -68,6 +69,10 @@ data Response_boot tcErr tcWarning warningsAndNonFatalErrors
     | Resp_Mimer InteractionId (Maybe String)
     | Resp_LibrarySearchChoices InteractionId [String]
     | Resp_GoalExplorer InteractionId [Int] [ExplorerItem]
+    | Resp_LemmaSearch String Int (Maybe String) [LemmaHit]
+      -- ^ Results of the lemma search for the query: the number of
+      --   definitions that match, the type the query was read as (if it
+      --   was), and the best matches.
       -- ^ Nodes of the goal explorer: the roots (empty path), or the
       --   children of the occurrence that ends the path.
       -- ^ The suggestions of @apply?@ for the goal, in the order in which
@@ -202,4 +207,15 @@ data ExplorerItem = ExplorerItem
       --   positions counted from 0 in the rendered body.
   , explorerNames :: [(Int, String)]
       -- ^ The name of each occurrence that has a span.
+  }
+
+-- | A result of the lemma search, see "Agda.Interaction.LemmaSearch".
+data LemmaHit = LemmaHit
+  { lemmaName    :: DocTree
+      -- ^ The name, linked to its definition.
+  , lemmaType    :: DocTree
+  , lemmaModule  :: String
+  , lemmaInScope :: Bool
+  , lemmaNotes   :: [String]
+      -- ^ How the query was matched, when it was not matched exactly.
   }

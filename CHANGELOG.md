@@ -64,6 +64,17 @@ Interaction and emacs mode
   the goal and its context as a tree in which one unfolds names by
   clicking on them or by typing them: a record shows its fields, a data
   type its constructors, a definition its unfolding by one step.
+  It is shown in a frame of its own (`agda2-goal-explorer-display`).
+
+* New lemma search (`Cmd_lemma_search`, `C-c C-x C-f` in Emacs; see
+  [the documentation](https://agda.readthedocs.io/en/latest/tools/lemma-search.html)):
+  a search engine for the definitions of the loaded libraries, in a
+  frame of its own and updated as the query is typed (with the Agda
+  input method).  Definitions are ranked by how well their name, the
+  names in their type and their module match the words of the query,
+  approximately (prefixes, abbreviations, typos, synonyms such as `<=`
+  for `≤`), and by the shape of their type when the query reads as a
+  type (`m ≤ m + n`).
 
 Backends
 --------

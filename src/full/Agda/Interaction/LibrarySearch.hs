@@ -42,6 +42,9 @@ module Agda.Interaction.LibrarySearch
   , LibrarySearchResult(..)
   , LibrarySuggestion(..)
   , librarySearch
+  , searchableNames
+    -- * Summaries of conclusions, for "Agda.Interaction.LemmaSearch"
+  , KTree(..), Key(..), termKey, keyDepth, isTrivialKey
   ) where
 
 import Prelude hiding (null)
@@ -307,6 +310,17 @@ constructorHeads t = do
 -- | All the global candidates for library search.
 libraryCandidates :: ScopeInfo -> Maybe QName -> TCM [Head]
 libraryCandidates scope self = do
+  names <- searchableNames scope self
+  fmap catMaybes $ forM names $ \ (q, inScope) ->
+    withSavedState $ guardImpossible "head" (Just q) $ globalHead inScope q
+
+-- | The definitions that a search from the given scope should consider,
+--   with whether they are in scope: the names in scope, and the publicly
+--   exported definitions of every (transitively) imported module.  Module
+--   copies that are not in scope and the given definition (the one being
+--   defined) are left out.
+searchableNames :: ScopeInfo -> Maybe QName -> TCM [(QName, Bool)]
+searchableNames scope self = do
   st <- getTC
   let local    = HMap.keys $ st ^. stSignature . sigDefinitions
       imported = HMap.keys $ st ^. stImports   . sigDefinitions
@@ -325,13 +339,12 @@ libraryCandidates scope self = do
       okImported q
         | inScope q = True
         | otherwise = fromImportedModule q && q `Set.member` exported
-  defs <- forM (filter okLocal local ++ filter okImported imported) $ \ q -> do
+  fmap catMaybes $ forM (filter okLocal local ++ filter okImported imported) $ \ q -> do
     -- Module copies (from module applications) are only interesting if
     -- they are in scope; otherwise we would find each lemma many times.
     copy <- either (const True) defCopy <$> getConstInfo' q
-    if copy && not (inScope q) then return Nothing else
-      withSavedState $ guardImpossible "head" (Just q) $ globalHead (inScope q) q
-  return $ catMaybes defs
+    let sc = inScope q
+    return $ if copy && not sc then Nothing else Just (q, sc)
 
 -- | The names that the given modules export, whether or not they are in
 --   scope themselves.
