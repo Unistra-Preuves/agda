@@ -294,6 +294,10 @@ will either use the text inside the goal or ask the user for input.
      which one unfolds names by clicking on them (records show their
      fields, data types their constructors, definitions their unfolding).
 
+:kbd:`+` and :kbd:`-` in the Agda information buffer
+     :ref:`goal-unfold`: on a name of the goal shown by :kbd:`C-c C-,`,
+     unfold its definition by one step, or fold it back.
+
 :kbd:`C-c C-x C-f`
      :ref:`lemma-search`: search the loaded libraries for lemmas by name,
      words, symbols or shape of their type, approximately, as with a web

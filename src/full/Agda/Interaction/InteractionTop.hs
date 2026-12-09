@@ -65,6 +65,7 @@ import Agda.Interaction.MakeCase
 import Agda.Interaction.SearchAbout
 import Agda.Interaction.LibrarySearch
 import Agda.Interaction.GoalExplorer
+import Agda.Interaction.GoalUnfold
 import Agda.Interaction.LemmaSearch
 import Agda.Interaction.Response hiding (Function, ExtendedLambda)
 import qualified Agda.Interaction.Response as R
@@ -473,6 +474,7 @@ updateInteractionPointsAfter Cmd_autoAll{}                       = True
 updateInteractionPointsAfter Cmd_exact_search{}                  = True
 updateInteractionPointsAfter Cmd_apply_search{}                  = False
 updateInteractionPointsAfter Cmd_goal_explorer{}                 = False
+updateInteractionPointsAfter Cmd_goal_unfold{}                   = False
 updateInteractionPointsAfter Cmd_lemma_search{}                  = False
 updateInteractionPointsAfter Cmd_context{}                       = False
 updateInteractionPointsAfter Cmd_helper_function{}               = False
@@ -789,6 +791,10 @@ interpret (Cmd_apply_search norm ii rng str) = do
 interpret (Cmd_goal_explorer norm ii _ path) = do
   items <- lift $ goalExplorer norm ii path
   putResponse $ Resp_GoalExplorer ii path items
+
+interpret (Cmd_goal_unfold norm ii _ steps action) = do
+  (steps', items, msg) <- lift $ goalUnfold norm ii steps action
+  putResponse $ Resp_GoalUnfold ii steps' items msg
 
 interpret (Cmd_lemma_search norm limit query) = do
   (hits, total, asType) <- atTopLevel $ lift $ lemmaSearch norm limit query

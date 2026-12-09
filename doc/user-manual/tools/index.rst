@@ -18,6 +18,7 @@ Tools
    generating-html
    generating-latex
    goal-explorer
+   goal-unfold
    interface-files
    lemma-search
    library-search

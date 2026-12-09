@@ -29,6 +29,10 @@
 
 module Agda.Interaction.GoalExplorer
   ( goalExplorer
+    -- * Shared with "Agda.Interaction.GoalUnfold"
+  , Occ(..), OccHead(..), occName
+  , collectOccs, matchSpans
+  , withGoal, explorerError
   ) where
 
 import Prelude hiding (null)
@@ -105,6 +109,10 @@ data Occ = Occ
       -- ^ The binders (outermost first) under which the occurrence lies.
   , occHead    :: OccHead
   , occElims   :: Elims
+  , occPath    :: [Int]
+      -- ^ The position of the occurrence in the term: the indices of
+      --   the children followed from the root (see 'collectOccs').
+      --   For a projection, the position of the term it eliminates.
   }
 
 occName :: Occ -> QName
@@ -120,10 +128,15 @@ occName o = case occHead o of
 --   are interleaved with the arguments.
 --
 --   The first argument tells whether hidden arguments are printed.
+--
+--   The children of a term, by which positions are counted, are: the
+--   domain (0) and the codomain (1) of a Π type; the body (0) of a
+--   λ-abstraction or of 'DontCare'; the term of the @k@-th elimination
+--   of an application, of a variable or of a meta-variable.
 collectOccs :: Bool -> Term -> ([Occ], [Int])
 collectOccs impl t0 = (reverse os, reverse ts)
   where
-    (os, ts, _) = execState (term [] t0) ([], [], 0)
+    (os, ts, _) = execState (term [] [] t0) ([], [], 0)
 
     newOcc :: Occ -> State ([Occ], [Int], Int) Int
     newOcc o = do
@@ -137,41 +150,45 @@ collectOccs impl t0 = (reverse os, reverse ts)
     shown :: Arg a -> Bool
     shown a = impl || visible a
 
-    term bs = \case
-      Var _ es   -> elims bs es
-      Def f es   -> app bs (ODef f) f es
-      Con c _ es -> app bs (OCon $ conName c) (conName c) es
+    under bs b d = case b of
+      Abs x _ -> bs ++ [(x, d)]
+      NoAbs{} -> bs
+
+    term bs pos = \case
+      Var _ es   -> elims bs pos es
+      Def f es   -> app bs pos (ODef f) f es
+      Con c _ es -> app bs pos (OCon $ conName c) (conName c) es
       Pi a b     -> do
-        term bs (unEl $ unDom a)
-        term (bs ++ [(absName b, a)]) (unEl $ unAbs b)
-      Lam _ b    -> term (bs ++ [(absName b, __DUMMY_DOM__)]) (unAbs b)
-      MetaV _ es -> elims bs es
-      DontCare v -> term bs v
+        term bs (pos ++ [0]) (unEl $ unDom a)
+        term (under bs b a) (pos ++ [1]) (unEl $ unAbs b)
+      Lam _ b    -> term (under bs b __DUMMY_DOM__) (pos ++ [0]) (unAbs b)
+      MetaV _ es -> elims bs pos es
+      DontCare v -> term bs (pos ++ [0]) v
       Lit{}      -> pure ()
       Level{}    -> pure ()
       Sort{}     -> pure ()
       Dummy{}    -> pure ()
 
-    elims bs = mapM_ \case
-      Apply a       -> when (shown a) $ term bs (unArg a)
-      Proj _ p      -> token =<< newOcc (Occ bs (OProj p) [])
-      IApply _ _ r  -> term bs r
+    elims bs pos es = forM_ (zip [0..] es) \case
+      (k, Apply a)      -> when (shown a) $ term bs (pos ++ [k]) (unArg a)
+      (_, Proj _ p)     -> token =<< newOcc (Occ bs (OProj p) [] pos)
+      (k, IApply _ _ r) -> term bs (pos ++ [k]) r
 
-    app bs h f es = do
-      i <- newOcc (Occ bs h es)
+    app bs pos h f es = do
+      i <- newOcc (Occ bs h es pos)
       let parts = case nameConcrete (qnameName f) of
             n@C.Name{} -> List1.toList (C.nameNameParts n)
             C.NoName{} -> []
           holes = length [ () | C.Hole <- parts ]
           noProj = null [ () | Proj{} <- es ]
-          args = [ a | Apply a <- es, shown a ]
+          args = [ (k, a) | (k, Apply a) <- zip [0..] es, shown a ]
       if C.isOperator (nameConcrete $ qnameName f) && noProj && holes <= length args
         then do
-          let go (C.Hole : ps) (a : as) = term bs (unArg a) >> go ps as
-              go (C.Id _ : ps) as       = token i >> go ps as
-              go _ as                   = mapM_ (term bs . unArg) as
+          let go (C.Hole : ps) ((k, a) : as) = term bs (pos ++ [k]) (unArg a) >> go ps as
+              go (C.Id _ : ps) as            = token i >> go ps as
+              go _ as                        = forM_ as \ (k, a) -> term bs (pos ++ [k]) (unArg a)
           go parts args
-        else token i >> elims bs es
+        else token i >> elims bs pos es
 
 -- | The definition site of a name, as the pretty printer annotates it.
 siteKey :: QName -> Maybe (String, Int)

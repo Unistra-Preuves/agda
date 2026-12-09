@@ -210,6 +210,11 @@ data Interaction' range
     --   See "Agda.Interaction.GoalExplorer".
   | Cmd_goal_explorer Rewrite InteractionId range [Int]
 
+    -- | Progressive unfolding of a goal: the unfoldings done so far
+    --   (batches of positions, oldest first) and an action.
+    --   See "Agda.Interaction.GoalUnfold".
+  | Cmd_goal_unfold Rewrite InteractionId range [[[Int]]] UnfoldAction
+
     -- | Lemma search: rank the definitions of the loaded libraries by how
     --   well they match the query (approximately), and show at most the
     --   given number of them.  See "Agda.Interaction.LemmaSearch".
@@ -374,6 +379,28 @@ data IOTCM' range
         (Interaction' range)
          -- -^ What to do
             deriving (Show, Read, Functor, Foldable, Traversable)
+
+-- | What to do in the progressive unfolding of a goal
+--   ("Agda.Interaction.GoalUnfold").  The roots are numbered from 0
+--   (the goal), the occurrences of a root from 0 (from the left).
+
+data UnfoldAction
+  = UnfoldShow
+    -- ^ Just show the goal with the unfoldings.
+  | UnfoldAll Int
+    -- ^ Unfold by one step the outermost occurrences of the root that unfold.
+  | UnfoldOcc Int Int
+    -- ^ Unfold by one step this occurrence of this root.
+  | FoldOcc Int Int
+    -- ^ Fold the (last) unfolding that produced this occurrence.
+  | UnfoldNamed String String Int
+    -- ^ @UnfoldNamed root name k@: unfold the @k@-th (from 0) name of
+    --   the type of @root@ that prints as @name@.  The root is given by
+    --   its label: the name of a variable of the context, or @""@ for
+    --   the goal.  For the clients that only have the text of the goal.
+  | FoldLast
+    -- ^ Fold the last batch of unfoldings.
+  deriving (Show, Read, Eq)
 
 -- | Used to indicate whether something should be removed or not.
 

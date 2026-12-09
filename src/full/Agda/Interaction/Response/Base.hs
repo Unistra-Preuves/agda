@@ -15,6 +15,7 @@ module Agda.Interaction.Response.Base
   , Status (..)
   , GiveResult (..)
   , ExplorerItem (..)
+  , UnfoldItem (..)
   , LemmaHit (..)
   ) where
 
@@ -69,6 +70,9 @@ data Response_boot tcErr tcWarning warningsAndNonFatalErrors
     | Resp_Mimer InteractionId (Maybe String)
     | Resp_LibrarySearchChoices InteractionId [String]
     | Resp_GoalExplorer InteractionId [Int] [ExplorerItem]
+    | Resp_GoalUnfold InteractionId [[[Int]]] [UnfoldItem] String
+      -- ^ Progressive unfolding of a goal: the unfoldings done, the
+      --   goal and the context with them, a message for the user.
     | Resp_LemmaSearch String Int (Maybe String) [LemmaHit]
       -- ^ Results of the lemma search for the query: the number of
       --   definitions that match, the type the query was read as (if it
@@ -218,4 +222,18 @@ data LemmaHit = LemmaHit
   , lemmaInScope :: Bool
   , lemmaNotes   :: [String]
       -- ^ How the query was matched, when it was not matched exactly.
+  }
+
+-- | A type of the progressive unfolding of a goal, see
+--   "Agda.Interaction.GoalUnfold".
+data UnfoldItem = UnfoldItem
+  { unfoldLabel :: String
+      -- ^ @Goal@, or the name of a variable of the context.
+  , unfoldBody  :: DocTree
+      -- ^ The type.
+  , unfoldSpans :: [(Int, Int, Int, Bool, Bool)]
+      -- ^ The names of the type: @(from, to, occurrence, unfolds, folds)@,
+      --   positions counted from 0 in the rendered type; @unfolds@ if the
+      --   occurrence unfolds, @folds@ if it is in the result of an
+      --   unfolding.
   }

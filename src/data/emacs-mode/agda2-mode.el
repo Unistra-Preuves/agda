@@ -45,6 +45,7 @@ Note that the same version of the Agda executable must be used.")
 (require 'agda2-abbrevs)
 (require 'agda2-queue)
 (require 'agda2-goal-explorer)
+(require 'agda2-goal-unfold)
 (require 'agda2-lemma-search)
 (require 'xref)
 (eval-and-compile

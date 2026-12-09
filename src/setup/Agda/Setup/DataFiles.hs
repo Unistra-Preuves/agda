@@ -90,6 +90,7 @@ emacsLispFiles =
   , "agda-input.el"
   , "agda2-highlight.el"
   , "agda2-goal-explorer.el"
+  , "agda2-goal-unfold.el"
   , "agda2-lemma-search.el"
   , "agda2-mode.el"
   ]

@@ -195,6 +195,24 @@ lispifyResponse = \case
       , Q $ L $ map hit hits
       ]
 
+  Resp_GoalUnfold ii steps items msg -> do
+    m2s <- useSession lensModuleToSource
+    let str     = A . quote
+        ints    = L . map (A . show)
+        bool b  = A $ if b then "t" else "nil"
+        item (UnfoldItem l b sp) =
+          let (bt, ba) = processAnnotations b (Just m2s)
+          in L [ str l, str (Text.unpack bt), L ba
+               , L [ L [A $ show f, A $ show t, A $ show o, bool u, bool d] | (f, t, o, u, d) <- sp ]
+               ]
+    return $ L
+      [ A "agda2-goal-unfold-action"
+      , showNumIId ii
+      , Q $ L $ map (L . map ints) steps
+      , Q $ L $ map item items
+      , str msg
+      ]
+
   Resp_Mimer ii msol ->
     return $ lastTag 1 $ L $ case msol of
       Nothing ->

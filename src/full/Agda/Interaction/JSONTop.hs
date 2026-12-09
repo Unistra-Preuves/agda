@@ -514,6 +514,20 @@ instance EncodeTCM Response where
         , "inScope" .= sc
         , "notes"   .= notes
         ]
+  encodeTCM (Resp_GoalUnfold ii steps items msg) = kind "GoalUnfold"
+    [ "interactionPoint" @= ii
+    , "unfoldings"       @= steps
+    , "types"            @= map item items
+    , "message"          @= msg
+    ]
+    where
+      item (UnfoldItem l b sp) = object
+        [ "label" .= l
+        , "type"  .= treeToTextNoAnn b
+        , "spans" .= [ object [ "from" .= f, "to" .= t, "occurrence" .= o
+                              , "unfolds" .= u, "folds" .= d ]
+                     | (f, t, o, u, d) <- sp ]
+        ]
   encodeTCM (Resp_Mimer ii str) = kind "Mimer"
     [ "interactionPoint" @= ii
     , "solution"         @= str

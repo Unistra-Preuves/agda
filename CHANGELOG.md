@@ -68,6 +68,11 @@ Interaction and emacs mode
   when Emacs runs in a terminal, a new terminal window with an
   `emacsclient` (`agda2-terminal-command`).
 
+* Progressive unfolding of goals (`Cmd_goal_unfold`; see
+  [the documentation](https://agda.readthedocs.io/en/latest/tools/goal-unfold.html)):
+  in the Agda information buffer showing a goal (`C-c C-,`), `+` on a
+  name unfolds its definition by one step and `-` folds it back.
+
 * New lemma search (`Cmd_lemma_search`, `C-c C-x C-f` in Emacs; see
   [the documentation](https://agda.readthedocs.io/en/latest/tools/lemma-search.html)):
   a search engine for the definitions of the loaded libraries, in a
